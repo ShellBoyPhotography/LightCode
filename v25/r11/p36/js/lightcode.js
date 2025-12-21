@@ -136,6 +136,126 @@ var fontFamilySelect = document.getElementById("fontFamily");
 var textSizeRange = document.getElementById("textSize");
 var textSizeValue = document.getElementById("textSizeValue");
 
+function readStoredValue(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch (e) {
+    return null;
+  }
+}
+
+function storeValue(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch (e) {}
+}
+
+function updateStripeWidthLabel() {
+  if (stripeWidthRange && stripeWidthValue) {
+    stripeWidthValue.textContent = stripeWidthRange.value + " px";
+  }
+}
+
+function updateSpeedLabel() {
+  if (speedRange && speedValue) {
+    speedValue.textContent = speedRange.value + " ms / Spalte";
+  }
+}
+
+function updateTextSizeLabel() {
+  if (textSizeRange && textSizeValue) {
+    textSizeValue.innerHTML = textSizeRange.value + "&nbsp;%";
+  }
+}
+
+(function restoreStoredSettings() {
+  if (textInput) {
+    var storedText = readStoredValue("lightcode_text");
+    if (storedText !== null) textInput.value = storedText;
+  }
+
+  if (fontColorPicker && fontColorInput) {
+    var storedColor = readStoredValue("lightcode_font_color");
+    if (storedColor) {
+      var parsedColor = parseColor(storedColor);
+      currentFontColor = parsedColor;
+      fontColorPicker.value = parsedColor;
+      fontColorInput.value = parsedColor;
+    } else {
+      currentFontColor = fontColorPicker.value || "#ffffff";
+    }
+  }
+
+  if (fontFamilySelect) {
+    var storedFamily = readStoredValue("lightcode_font_family");
+    if (storedFamily && fontFamilySelect.querySelector('option[value="' + storedFamily + '"]')) {
+      fontFamilySelect.value = storedFamily;
+      currentFontFamily = storedFamily;
+    } else {
+      currentFontFamily = fontFamilySelect.value || "monospace";
+    }
+  }
+
+  if (textSizeRange) {
+    var storedTextSize = parseInt(readStoredValue("lightcode_text_size"), 10);
+    if (!isNaN(storedTextSize) && storedTextSize >= 10 && storedTextSize <= 100) {
+      textSizeRange.value = storedTextSize;
+    }
+    updateTextSizeLabel();
+  }
+
+  if (stripeWidthRange) {
+    var storedStripeWidth = parseInt(readStoredValue("lightcode_stripe_width"), 10);
+    if (!isNaN(storedStripeWidth) && storedStripeWidth >= 2 && storedStripeWidth <= 80) {
+      stripeWidthRange.value = storedStripeWidth;
+    }
+    updateStripeWidthLabel();
+  }
+
+  if (speedRange) {
+    var storedSpeed = parseInt(readStoredValue("lightcode_speed"), 10);
+    if (!isNaN(storedSpeed) && storedSpeed >= 3 && storedSpeed <= 80) {
+      speedRange.value = storedSpeed;
+    }
+    updateSpeedLabel();
+  }
+
+  if (groupBlocks) {
+    var storedGroupBlocks = readStoredValue("lightcode_group_blocks");
+    if (storedGroupBlocks !== null) groupBlocks.checked = storedGroupBlocks === "1";
+  }
+
+  if (flipHCheckbox) {
+    var storedFlipH = readStoredValue("lightcode_flip_h");
+    if (storedFlipH !== null) flipHCheckbox.checked = storedFlipH === "1";
+  }
+
+  if (flipVCheckbox) {
+    var storedFlipV = readStoredValue("lightcode_flip_v");
+    if (storedFlipV !== null) flipVCheckbox.checked = storedFlipV === "1";
+  }
+
+  if (delayEnabledCheckbox) {
+    var storedDelayEnabled = readStoredValue("lightcode_delay_enabled");
+    if (storedDelayEnabled !== null) delayEnabledCheckbox.checked = storedDelayEnabled === "1";
+  }
+
+  if (beepEnabledCheckbox) {
+    var storedBeepEnabled = readStoredValue("lightcode_beep_enabled");
+    if (storedBeepEnabled !== null) beepEnabledCheckbox.checked = storedBeepEnabled === "1";
+  }
+
+  if (lockOrientationCheckbox) {
+    var storedLockOrientation = readStoredValue("lightcode_lock_orientation");
+    if (storedLockOrientation !== null) lockOrientationCheckbox.checked = storedLockOrientation === "1";
+  }
+
+  if (loopCheckbox) {
+    var storedLoop = readStoredValue("lightcode_loop");
+    if (storedLoop !== null) loopCheckbox.checked = storedLoop === "1";
+  }
+})();
+
 // State
 var imgCanvas = null;
 var imgCtx = null;
@@ -340,19 +460,72 @@ function unlockOrientationIfPossible() {
 // UI events
 if (stripeWidthRange && stripeWidthValue) {
   stripeWidthRange.addEventListener("input", function() {
-    stripeWidthValue.textContent = stripeWidthRange.value + " px";
+    updateStripeWidthLabel();
+    storeValue("lightcode_stripe_width", stripeWidthRange.value);
   }, false);
 }
 
 if (speedRange && speedValue) {
   speedRange.addEventListener("input", function() {
-    speedValue.textContent = speedRange.value + " ms / Spalte";
+    updateSpeedLabel();
+    storeValue("lightcode_speed", speedRange.value);
   }, false);
 }
 
 if (textSizeRange && textSizeValue) {
   textSizeRange.addEventListener("input", function() {
-    textSizeValue.innerHTML = textSizeRange.value + "&nbsp;%";
+    updateTextSizeLabel();
+    storeValue("lightcode_text_size", textSizeRange.value);
+  }, false);
+}
+
+if (textInput) {
+  textInput.addEventListener("input", function() {
+    storeValue("lightcode_text", textInput.value);
+  }, false);
+}
+
+if (groupBlocks) {
+  groupBlocks.addEventListener("change", function() {
+    storeValue("lightcode_group_blocks", groupBlocks.checked ? "1" : "0");
+  }, false);
+}
+
+if (flipHCheckbox) {
+  flipHCheckbox.addEventListener("change", function() {
+    storeValue("lightcode_flip_h", flipHCheckbox.checked ? "1" : "0");
+    drawPreview();
+  }, false);
+}
+
+if (flipVCheckbox) {
+  flipVCheckbox.addEventListener("change", function() {
+    storeValue("lightcode_flip_v", flipVCheckbox.checked ? "1" : "0");
+    drawPreview();
+  }, false);
+}
+
+if (delayEnabledCheckbox) {
+  delayEnabledCheckbox.addEventListener("change", function() {
+    storeValue("lightcode_delay_enabled", delayEnabledCheckbox.checked ? "1" : "0");
+  }, false);
+}
+
+if (beepEnabledCheckbox) {
+  beepEnabledCheckbox.addEventListener("change", function() {
+    storeValue("lightcode_beep_enabled", beepEnabledCheckbox.checked ? "1" : "0");
+  }, false);
+}
+
+if (lockOrientationCheckbox) {
+  lockOrientationCheckbox.addEventListener("change", function() {
+    storeValue("lightcode_lock_orientation", lockOrientationCheckbox.checked ? "1" : "0");
+  }, false);
+}
+
+if (loopCheckbox) {
+  loopCheckbox.addEventListener("change", function() {
+    storeValue("lightcode_loop", loopCheckbox.checked ? "1" : "0");
   }, false);
 }
 
@@ -384,6 +557,7 @@ if (fontColorPicker && fontColorInput) {
   fontColorPicker.addEventListener("input", function() {
     currentFontColor = fontColorPicker.value;
     fontColorInput.value = currentFontColor;
+    storeValue("lightcode_font_color", currentFontColor);
   }, false);
 
   fontColorInput.addEventListener("change", function() {
@@ -391,12 +565,14 @@ if (fontColorPicker && fontColorInput) {
     currentFontColor = parsed;
     fontColorPicker.value = parsed;
     fontColorInput.value = parsed;
+    storeValue("lightcode_font_color", parsed);
   }, false);
 }
 
 if (fontFamilySelect) {
   fontFamilySelect.addEventListener("change", function() {
     currentFontFamily = fontFamilySelect.value || "monospace";
+    storeValue("lightcode_font_family", currentFontFamily);
   }, false);
 }
 
@@ -486,6 +662,7 @@ if (textToPlainBtn) {
   textToPlainBtn.addEventListener("click", function() {
     var dict = getDict();
     var text = textInput.value.trim();
+    storeValue("lightcode_text", textInput.value);
     if (!text) {
       alert(dict.alert_plain_empty || "Bitte gib einen Text ein.");
       return;
@@ -498,6 +675,7 @@ if (textToBinaryBtn) {
   textToBinaryBtn.addEventListener("click", function() {
     var dict = getDict();
     var text = textInput.value.trim();
+    storeValue("lightcode_text", textInput.value);
     if (!text) {
       alert(dict.alert_binary_empty || "Bitte gib einen Text ein, der in Binär umgewandelt werden soll.");
       return;
@@ -510,6 +688,7 @@ if (textToHexBtn) {
   textToHexBtn.addEventListener("click", function() {
     var dict = getDict();
     var text = textInput.value.trim();
+    storeValue("lightcode_text", textInput.value);
     if (!text) {
       alert(dict.alert_hex_empty || "Bitte gib einen Text ein, der in Hex umgewandelt werden soll.");
       return;
@@ -522,6 +701,7 @@ if (textToBase64Btn) {
   textToBase64Btn.addEventListener("click", function() {
     var dict = getDict();
     var text = textInput.value.trim();
+    storeValue("lightcode_text", textInput.value);
     if (!text) {
       alert(dict.alert_base64_empty || "Bitte gib einen Text ein, der in Base64 umgewandelt werden soll.");
       return;
