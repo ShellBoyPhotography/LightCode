@@ -140,7 +140,8 @@ var textSizeValue = document.getElementById("textSizeValue");
 var imgCanvas = null;
 var imgCtx = null;
 var imgLoaded = false;
-var intervalId = null;
+var animationFrameId = null;
+var lastFrameTime = null;
 var currentX = 0;
 var currentFontColor = "#ffffff";
 var currentFontFamily = "monospace";
@@ -672,29 +673,42 @@ function startAnimation() {
   currentX = 0;
   var speed = parseInt(speedRange.value, 10);
   var loop = loopCheckbox && loopCheckbox.checked;
-  if (intervalId) clearInterval(intervalId);
-  intervalId = setInterval(function() {
-    drawColumn(currentX);
-    currentX++;
-    if (currentX >= imgCanvas.width) {
-      if (loop) {
-        currentX = 0;
-      } else {
-        clearInterval(intervalId);
-        intervalId = null;
-        waitingForTapToExit = true;
-        ctx.fillStyle = "#000";
-        ctx.fillRect(0, 0, stripCanvas.width, stripCanvas.height);
+  if (animationFrameId !== null) {
+    cancelAnimationFrame(animationFrameId);
+    animationFrameId = null;
+  }
+  lastFrameTime = null;
+  function step(timestamp) {
+    if (animationFrameId === null) return;
+    if (lastFrameTime === null) lastFrameTime = timestamp;
+    var elapsed = timestamp - lastFrameTime;
+    if (elapsed >= speed) {
+      lastFrameTime = timestamp - (elapsed % speed);
+      drawColumn(currentX);
+      currentX++;
+      if (currentX >= imgCanvas.width) {
+        if (loop) {
+          currentX = 0;
+        } else {
+          animationFrameId = null;
+          waitingForTapToExit = true;
+          ctx.fillStyle = "#000";
+          ctx.fillRect(0, 0, stripCanvas.width, stripCanvas.height);
+          return;
+        }
       }
     }
-  }, speed);
+    animationFrameId = requestAnimationFrame(step);
+  }
+  animationFrameId = requestAnimationFrame(step);
 }
 
 function stopAnimation() {
-  if (intervalId) {
-    clearInterval(intervalId);
-    intervalId = null;
+  if (animationFrameId !== null) {
+    cancelAnimationFrame(animationFrameId);
+    animationFrameId = null;
   }
+  lastFrameTime = null;
   waitingForTapToExit = false;
   cancelCountdown();
   if (canvasWrapper) canvasWrapper.style.display = "none";
